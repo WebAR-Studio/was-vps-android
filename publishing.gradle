@@ -25,7 +25,7 @@ afterEvaluate {
                     licenses {
                         license {
                             name = "MIT License"
-                            url = "https://github.com/WebAR-Studio/was-vps-android/blob/main/LICENSE"
+                            url = "https://github.com/WebAR-Studio/was-vps-android/blob/master/LICENSE"
                         }
                     }
 

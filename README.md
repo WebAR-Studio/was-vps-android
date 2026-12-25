@@ -213,5 +213,6 @@ You need JDK 17 or newer and the Android SDK (platform 36).
 
 ## License
 
+WASVPS SDK is licensed under the [MIT License](LICENSE).
 
 Google SceneForm library is licensed under [Apache License 2.0](https://github.com/google-ar/sceneform-android-sdk/blob/master/LICENSE).
