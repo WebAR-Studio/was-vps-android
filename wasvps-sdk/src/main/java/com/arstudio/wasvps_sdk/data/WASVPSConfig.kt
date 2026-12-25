@@ -1,7 +1,7 @@
 package com.arstudio.wasvps_sdk.data
 
 data class WASVPSConfig(
-    val vpsUrl: String = "https://was-vps.web-ar.xyz/",
+    val vpsUrl: String = "https://api.arclip.app/",
     val apiKey: String,
     val locationIds: Array<String>,
     val intervalLocalizationMS: Long = 2500,
