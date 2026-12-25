@@ -19,7 +19,7 @@ import com.arstudio.wasvps_sdk.domain.model.LocalizationModel
 import com.arstudio.wasvps_sdk.domain.model.NodePoseModel
 import com.arstudio.wasvps_sdk.domain.model.WASVPSLocationModel
 import com.arstudio.wasvps_sdk.ui.WASVPSService.State
-import com.arstudio.wasvps_android_prototype.util.UUIDv7
+import com.arstudio.wasvps_sdk.util.UUIDv7
 import kotlinx.coroutines.*
 import retrofit2.HttpException
 import java.util.*

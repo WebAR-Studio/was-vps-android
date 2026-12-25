@@ -1,11 +1,6 @@
 apply plugin: "maven-publish"
 apply plugin: "signing"
 
-tasks.register("sourceJar", Jar) {
-    from android.sourceSets.main.java.srcDirs
-    archiveClassifier.set("sources")
-}
-
 afterEvaluate {
     loadVariables()
 
@@ -13,13 +8,14 @@ afterEvaluate {
         def keyId = System.getenv("GPG_KEYID") ?: GPG_KEYID
         def password = System.getenv("GPG_PASSWORD") ?: GPG_PASSWORD
         def secretKey = System.getenv("GPG_SECRET_KEY") ?: GPG_SECRET_KEY
-        useInMemoryPgpKeys(keyId, secretKey, password)
+        // Without a key the library still builds and publishes locally, unsigned.
+        required { secretKey }
+        if (secretKey) useInMemoryPgpKeys(keyId, secretKey, password)
     }
     publishing {
         publications {
             releaseAar(MavenPublication) {
                 from components.release
-                artifact sourceJar
 
                 pom {
                     name = "WASVPS SDK"
@@ -29,7 +25,7 @@ afterEvaluate {
                     licenses {
                         license {
                             name = "MIT License"
-                            url = "https://github.com/WebAR-Studio/was-vps-android/blob/main/LICENSE"
+                            url = "https://github.com/WebAR-Studio/was-vps-android/blob/master/LICENSE"
                         }
                     }
 
@@ -41,6 +37,8 @@ afterEvaluate {
                     }
 
                     scm {
+                        connection = "scm:git:https://github.com/WebAR-Studio/was-vps-android.git"
+                        developerConnection = "scm:git:ssh://git@github.com/WebAR-Studio/was-vps-android.git"
                         url = "https://github.com/WebAR-Studio/was-vps-android.git"
                     }
                 }
@@ -49,8 +47,10 @@ afterEvaluate {
 
         repositories {
             maven {
-                name = "sonatypeStaging"
-                url = uri("https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/")
+                // OSSRH was shut down in 2025; this is its replacement at the Central Portal.
+                // It needs a Portal user token and one more request after the upload: see README.
+                name = "mavenCentral"
+                url = uri("https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/")
                 credentials {
                     username = System.getenv("OSSRH_USERNAME") ?: OSSRH_USERNAME
                     password = System.getenv("OSSRH_PASSWORD") ?: OSSRH_PASSWORD

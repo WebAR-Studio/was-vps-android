@@ -1,7 +1,9 @@
+package com.arstudio.wasvps_sdk.util
+
 import java.security.SecureRandom
 import java.util.UUID
 
-object UUIDv7 {
+internal object UUIDv7 {
     private val numberGenerator = SecureRandom()
 
     /**

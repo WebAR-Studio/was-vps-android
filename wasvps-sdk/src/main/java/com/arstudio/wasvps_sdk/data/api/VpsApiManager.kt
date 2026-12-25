@@ -10,13 +10,13 @@ internal class WASVPSApiManager(
     private val moshi: Moshi
 ) : IWASVPSApiManager {
 
-    private val cacheWASVPSApi: MutableMap<String, WASVPSApi> = mutableMapOf()
+    private val cacheWASVPSApi: MutableMap<Pair<String, String>, WASVPSApi> = mutableMapOf()
 
     override fun getWASVPSApi(url: String, apiKey: String): WASVPSApi =
-        cacheWASVPSApi[url]
+        cacheWASVPSApi[url to apiKey]
             ?: getClient(url, apiKey)
                 .create(WASVPSApi::class.java)
-                .also { cacheWASVPSApi[url] = it }
+                .also { cacheWASVPSApi[url to apiKey] = it }
 
     private fun getClient(baseUrl: String, apiKey: String): Retrofit {
         val okHttpClient = defaultClient.newBuilder()

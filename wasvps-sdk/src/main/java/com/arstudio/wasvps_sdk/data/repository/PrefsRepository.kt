@@ -2,7 +2,7 @@ package com.arstudio.wasvps_sdk.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.arstudio.wasvps_android_prototype.util.UUIDv7
+import com.arstudio.wasvps_sdk.util.UUIDv7
 import java.util.*
 
 internal class PrefsRepository(private val context: Context) : IPrefsRepository {
