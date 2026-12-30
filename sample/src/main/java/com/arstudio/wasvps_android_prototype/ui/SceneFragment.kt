@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.annotation.CallSuper
-import androidx.annotation.RawRes
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -16,9 +15,10 @@ import com.google.ar.core.Config
 import com.google.ar.sceneform.FrameTime
 import com.google.ar.sceneform.Node
 import com.google.ar.sceneform.Scene
-import com.google.ar.sceneform.rendering.EngineInstance
-import com.google.ar.sceneform.rendering.ModelRenderable
+import com.google.ar.sceneform.math.Vector3
+import com.google.ar.sceneform.rendering.MaterialFactory
 import com.google.ar.sceneform.rendering.Renderable
+import com.google.ar.sceneform.rendering.ShapeFactory
 import com.arstudio.wasvps_android_prototype.R
 import com.arstudio.wasvps_android_prototype.databinding.FmtSceneBinding
 import com.arstudio.wasvps_android_prototype.databinding.MenuSceneBinding
@@ -35,12 +35,14 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController.Visibility
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import com.google.ar.sceneform.rendering.Color as SceneformColor
 
 class SceneFragment : Fragment(R.layout.fmt_scene), WASVPSCallback, Scene.OnUpdateListener {
 
     private companion object {
         const val INDICATOR_COLOR_DELAY = 500L
-        const val BASE_COLOR_FACTOR = "baseColorFactor"
+        val CUBE_SIZE = Vector3(0.3f, 0.3f, 0.3f)
+        val CUBE_CENTER = Vector3(0f, 0.15f, 0f)
     }
 
     private val location: Location = Location.Mariel
@@ -48,7 +50,7 @@ class SceneFragment : Fragment(R.layout.fmt_scene), WASVPSCallback, Scene.OnUpda
     // Replace "your-api-key-here" with your real API key
     private var vpsConfig: WASVPSConfig = WASVPSConfig.getOutdoorConfig("your-api-key-here", location.locationIds)
 
-    private val robotNode: Node = Node()
+    private val modelNode: Node = Node()
 
     private val binding: FmtSceneBinding by viewBinding(FmtSceneBinding::bind)
 
@@ -86,12 +88,12 @@ class SceneFragment : Fragment(R.layout.fmt_scene), WASVPSCallback, Scene.OnUpda
 
         initWASVPSService()
 
-        loadModel(R.raw.robot) {
-            robotNode.renderable = it
+        loadModel {
+            modelNode.renderable = it
             vpsService.worldNode
-                .addChild(robotNode)
+                .addChild(modelNode)
 
-            setupRobotModel()
+            setupModel()
         }
         vpsArFragment.setOnSessionConfigurationListener { session, config ->
             config.focusMode = Config.FocusMode.FIXED
@@ -157,15 +159,12 @@ class SceneFragment : Fragment(R.layout.fmt_scene), WASVPSCallback, Scene.OnUpda
         vMap.controller.setCenter(marker.position)
     }
 
-    private fun loadModel(@RawRes rawRes: Int, completeCallback: (Renderable) -> Unit) {
-        ModelRenderable.builder()
-            .setSource(context, rawRes)
-            .setIsFilamentGltf(true)
-            .build()
-            .thenApply(completeCallback)
-            .exceptionally { Logger.error(it) }
+    private fun loadModel(completeCallback: (Renderable) -> Unit) {
+        MaterialFactory.makeOpaqueWithColor(requireContext(), SceneformColor(Color.CYAN))
+            .thenApply { ShapeFactory.makeCube(CUBE_SIZE, CUBE_CENTER, it) }
+            .thenAccept(completeCallback)
+            .exceptionally { Logger.error(it); null }
     }
-
 
     private fun showMenu() {
         val menuBinding = MenuSceneBinding.inflate(layoutInflater)
@@ -193,14 +192,11 @@ class SceneFragment : Fragment(R.layout.fmt_scene), WASVPSCallback, Scene.OnUpda
     }
 
 
-    private fun setupRobotModel() {
-        with(robotNode) {
+    private fun setupModel() {
+        with(modelNode) {
             localPosition = location.localPosition
             localRotation = location.localRotation
             localScale = location.scale
-
-            renderableInstance.animate(true)
-                .start()
         }
     }
 

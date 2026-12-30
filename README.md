@@ -92,32 +92,36 @@ Create a config for `WASVPSService`:
 
 ```kotlin
 val vpsConfig = WASVPSConfig.getIndoorConfig(
-                    <locationIds>
-                )
+    apiKey = "your-api-key",
+    locationIds = arrayOf("your-location-id")
+)
 ```
-or
+or, to send GPS with each request:
 ```kotlin
 val vpsConfig = WASVPSConfig.getOutdoorConfig(
-                    <locationIds>
-                )
+    apiKey = "your-api-key",
+    locationIds = arrayOf("your-location-id")
+)
 ```
+
+Use a project API key. Never build an organization API key into an app.
 
 Setup a `WASVPSService`:
 
 ```kotlin
 val vpsService = vpsArFragment.vpsService
 
-vpsService.setVpsConfig(vpsConfig)
+vpsService.setWASVPSConfig(vpsConfig)
 
 //optional
-vpsService.setVpsCallback(object : VpsCallback {
+vpsService.setWASVPSCallback(object : WASVPSCallback {
                 override fun onSuccess() {
                 }
 
                 override fun onFail() {
                 }
 
-                override fun onStateChange(state: State) {
+                override fun onStateChange(state: WASVPSService.State) {
                 }
 
                 override fun onError(error: Throwable) {
@@ -125,16 +129,16 @@ vpsService.setVpsCallback(object : VpsCallback {
             })
 ```
 
-Start `VpsService`:
+Start `WASVPSService`:
 
 ```kotlin
-vpsService.startVpsService()
+vpsService.startWASVPSService()
 ```
 
-Stop `VpsService`:
+Stop `WASVPSService`:
 
 ```kotlin
-vpsService.stopVpsService()
+vpsService.stopWASVPSService()
 ```
 
 ### WASVPSService in a custom ArFragment
@@ -184,7 +188,31 @@ vpsService.worldNode
 ```
 All object placed under `worldNode` will have correct global position after localization.
 
+## Build from source
+
+You need JDK 17 or newer and the Android SDK (platform 36).
+
+```bash
+./gradlew :wasvps-sdk:assembleRelease
+```
+
+## Publish to Maven Central
+
+1. Put `OSSRH_USERNAME` and `OSSRH_PASSWORD` (a [Central Portal](https://central.sonatype.com) user token),
+   `GPG_KEYID`, `GPG_PASSWORD` and `GPG_SECRET_KEY` into environment variables.
+2. Upload:
+   ```bash
+   ./gradlew :wasvps-sdk:publishReleaseAarPublicationToMavenCentralRepository
+   ```
+3. From the same IP address, hand the upload over to the Portal:
+   ```bash
+   curl -X POST -H "Authorization: Bearer $(printf '%s:%s' "$OSSRH_USERNAME" "$OSSRH_PASSWORD" | base64 | tr -d '\n')" \
+     https://ossrh-staging-api.central.sonatype.com/manual/upload/defaultRepository/com.arstudio
+   ```
+4. Check and release the deployment in the Portal.
+
 ## License
 
+WASVPS SDK is licensed under the [MIT License](LICENSE).
 
 Google SceneForm library is licensed under [Apache License 2.0](https://github.com/google-ar/sceneform-android-sdk/blob/master/LICENSE).

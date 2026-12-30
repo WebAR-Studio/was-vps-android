@@ -7,7 +7,7 @@ apply(from = rootProject.file("publishing.gradle"))
 
 android {
 
-    namespace = "com.webar.wasvps"
+    namespace = "com.arstudio.wasvps_sdk"
 
     compileSdk = 36
     defaultConfig {
@@ -18,6 +18,15 @@ android {
 
         group = groupName
         version = project.property("vps_sdk_version") as String
+    }
+
+    buildFeatures.buildConfig = true
+
+    publishing {
+        singleVariant("release") {
+            withSourcesJar()
+            withJavadocJar()
+        }
     }
 
     buildTypes {

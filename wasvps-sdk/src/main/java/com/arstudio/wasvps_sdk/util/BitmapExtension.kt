@@ -5,7 +5,7 @@ import android.graphics.*
 private const val RATIO_16_9 = 16f / 9f
 
 fun Bitmap.toGrayscale(): Bitmap {
-    val result = Bitmap.createBitmap(width, height, config)
+    val result = Bitmap.createBitmap(width, height, config ?: Bitmap.Config.ARGB_8888)
     val colorMatrix = ColorMatrix()
         .apply { setSaturation(0f) }
     val paint = Paint()
