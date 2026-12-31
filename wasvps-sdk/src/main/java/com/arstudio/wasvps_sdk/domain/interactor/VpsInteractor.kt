@@ -7,11 +7,10 @@ import com.arstudio.wasvps_sdk.data.model.CameraIntrinsics
 import com.arstudio.wasvps_sdk.data.repository.IPrefsRepository
 import com.arstudio.wasvps_sdk.data.repository.IWASVPSRepository
 import com.arstudio.wasvps_sdk.domain.model.*
-import com.arstudio.wasvps_sdk.util.Constant.BITMAP_WIDTH
 import com.arstudio.wasvps_sdk.util.Constant.MATRIX_ROTATE
+import com.arstudio.wasvps_sdk.util.Constant.PHOTO_HEIGHT
 import com.arstudio.wasvps_sdk.util.Constant.QUALITY
 import com.arstudio.wasvps_sdk.util.TimestampUtil
-import com.arstudio.wasvps_sdk.util.cropTo16x9
 import com.arstudio.wasvps_sdk.util.toGrayscale
 import java.io.ByteArrayOutputStream
 
@@ -19,11 +18,6 @@ internal class WASVPSInteractor(
     private val vpsRepository: IWASVPSRepository,
     private val prefsRepository: IPrefsRepository
 ) : IWASVPSInteractor {
-
-    private var scaleFactorPhoto: Float = 1f
-
-    private var imageWidth: Int = 1080
-    private var imageHeight: Int = 1920
 
     override suspend fun prepareWASVPSLocationModel(
         locationIds: Array<String>,
@@ -34,8 +28,7 @@ internal class WASVPSInteractor(
         compass: CompassModel,
         cameraIntrinsics: CameraIntrinsics
     ): WASVPSLocationModel {
-        val byteArray = createJpgByteArray(source)
-        val newCameraIntrinsics = cameraIntrinsics.scaleCameraIntrinsics()
+        val photo = createPhoto(source)
 
         return WASVPSLocationModel(
             locationIds = locationIds,
@@ -45,8 +38,8 @@ internal class WASVPSInteractor(
             gpsLocation = gpsLocation,
             compass = compass,
             trackingPose = cameraPose,
-            byteArray = byteArray,
-            cameraIntrinsics = newCameraIntrinsics
+            byteArray = photo.toJpgByteArray(),
+            cameraIntrinsics = cameraIntrinsics.resizedTo(photo.width, photo.height)
         )
     }
 
@@ -61,36 +54,26 @@ internal class WASVPSInteractor(
         // No-op
     }
 
-    
-
-    private fun createJpgByteArray(byteArray: ByteArray): ByteArray {
-        val source = BitmapFactory.decodeByteArray(byteArray, 0, byteArray.size)
-            .cropTo16x9()
-        scaleFactorPhoto = BITMAP_WIDTH.toFloat() / source.width
+    /**
+     * The whole landscape camera frame turned to portrait, [PHOTO_HEIGHT] high. Its width follows
+     * the camera: 720 for 4:3, 540 for 16:9.
+     */
+    private fun createPhoto(cameraJpg: ByteArray): Bitmap {
+        val source = BitmapFactory.decodeByteArray(cameraJpg, 0, cameraJpg.size)
+        val scale = PHOTO_HEIGHT.toFloat() / source.width
 
         val matrix = Matrix()
             .apply {
                 postRotate(MATRIX_ROTATE)
-                postScale(scaleFactorPhoto, scaleFactorPhoto)
+                postScale(scale, scale)
             }
-        val bitmap = Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+        return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
             .toGrayscale()
+    }
 
-        return ByteArrayOutputStream().use { stream ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, stream)
+    private fun Bitmap.toJpgByteArray(): ByteArray =
+        ByteArrayOutputStream().use { stream ->
+            compress(Bitmap.CompressFormat.JPEG, QUALITY, stream)
             stream.toByteArray()
         }
-    }
-
-    private fun CameraIntrinsics.scaleCameraIntrinsics(): CameraIntrinsics {
-        val scale = scaleFactorPhoto
-        return this.copy(
-            width = (imageWidth * scale).toInt(),
-            height = (imageHeight * scale).toInt(),
-            fx = fx * scale,
-            fy = fy * scale,
-            cx = cx * scale,
-            cy = cy * scale
-        )
-    }
 }
